@@ -8,6 +8,7 @@ import { formatRupiah } from "@/lib/money";
 import type { ShiftOrder, ShiftSummary } from "@/lib/shift";
 import { getActiveShift, getShiftOrders } from "@/lib/shift";
 import { chipClass, inputClass, labelClass, summaryQuietClass } from "@/lib/ui";
+import { MoneyInput } from "@/components/money-input";
 import { SubmitButton } from "@/components/submit-button";
 import { openShift, voidOrder } from "./actions";
 import { CloseShiftForm } from "./close-shift";
@@ -79,12 +80,11 @@ export default async function ShiftPage({
               <label htmlFor="opening-cash" className={labelClass}>
                 Modal awal
               </label>
-              <input
+              <MoneyInput
                 id="opening-cash"
                 name="opening_cash"
                 required
-                inputMode="numeric"
-                placeholder="100000"
+                placeholder="100.000"
                 className={inputClass}
               />
             </div>

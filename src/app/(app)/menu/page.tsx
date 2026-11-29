@@ -13,6 +13,7 @@ import {
   summaryQuietClass,
 } from "@/lib/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { MoneyInput } from "@/components/money-input";
 import {
   createCategory,
   createOption,
@@ -254,15 +255,13 @@ function CategoryCard({
                 >
                   Harga
                 </label>
-                <input
+                <MoneyInput
                   id={`product-price-${category.id}`}
                   name="price"
                   required
-                  inputMode="numeric"
-                  placeholder="25000"
+                  placeholder="25.000"
                   className={inputClass}
-                />
-              </div>
+                />              </div>
               <SubmitButton>Simpan</SubmitButton>
             </form>
           </details>
@@ -336,12 +335,11 @@ function ProductRow({
                     defaultValue={product.name}
                     className={`${inputClass} w-[220px]`}
                   />
-                  <input
-                    aria-label="Harga"
+                  <MoneyInput
+                    ariaLabel="Harga"
                     name="price"
                     required
-                    inputMode="numeric"
-                    defaultValue={product.price.toLocaleString("id-ID")}
+                    defaultValue={product.price}
                     className={`${inputClass} w-[140px]`}
                   />
                   <SubmitButton variant="quiet">Simpan</SubmitButton>
@@ -432,11 +430,10 @@ function OptionManager({
                         defaultValue={option.name}
                         className={`${inputClass} w-[160px]`}
                       />
-                      <input
-                        aria-label="Tambahan harga"
+                      <MoneyInput
+                        ariaLabel="Tambahan harga"
                         name="extra_price"
-                        inputMode="numeric"
-                        defaultValue={option.extraPrice.toLocaleString("id-ID")}
+                        defaultValue={option.extraPrice}
                         className={`${inputClass} w-[120px]`}
                       />
                       <SubmitButton variant="quiet">Simpan</SubmitButton>
@@ -491,10 +488,9 @@ function OptionManager({
               placeholder="Less sugar"
               className={`${inputClass} w-[160px]`}
             />
-            <input
-              aria-label="Tambahan harga"
+            <MoneyInput
+              ariaLabel="Tambahan harga"
               name="extra_price"
-              inputMode="numeric"
               placeholder="0"
               className={`${inputClass} w-[120px]`}
             />

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { formatRupiah } from "@/lib/money";
+import { MoneyInput } from "@/components/money-input";
 import { SubmitButton } from "@/components/submit-button";
 import { closeShift, type CloseState } from "./actions";
 
@@ -95,13 +96,12 @@ export function CloseShiftForm({ shiftId }: { shiftId: string }) {
           >
             Uang fisik di laci
           </label>
-          <input
+          <MoneyInput
             id="actual-cash"
             name="actual_cash"
             required
-            inputMode="numeric"
             placeholder="0"
-            className="tnum mt-1 h-11 w-full rounded-control border border-line bg-inset px-3 font-mono text-[15px]"
+            className="mt-1 h-11 w-full rounded-control border border-line bg-inset px-3 text-[15px]"
           />
 
           <SubmitButton pendingLabel="Mengirim hitungan…" className="mt-3 w-full">
