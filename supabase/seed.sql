@@ -5,6 +5,63 @@ insert into public.app_settings (id, demo_mode)
 values (1, true)
 on conflict (id) do nothing;
 
+-- Akun demo (fiktif). Kata sandi dan PIN demo ditulis di README.
+-- Ditaruh di seed agar proyek bisa dipulihkan lewat `supabase db push --include-seed`.
+-- Trigger private.handle_new_user membuat baris profiles dari raw_user_meta_data.name.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+) values
+  (
+    '00000000-0000-0000-0000-000000000000',
+    'a0000000-0000-4000-8000-000000000001',
+    'authenticated', 'authenticated', 'owner@kafe.test',
+    extensions.crypt('kafe12345', extensions.gen_salt('bf', 10)), now(),
+    '{"provider":"email","providers":["email"]}', '{"name":"Sari (Owner)"}',
+    now(), now(), '', '', '', ''
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000',
+    'a0000000-0000-4000-8000-000000000002',
+    'authenticated', 'authenticated', 'kasir@kafe.test',
+    extensions.crypt('kafe12345', extensions.gen_salt('bf', 10)), now(),
+    '{"provider":"email","providers":["email"]}', '{"name":"Budi (Kasir)"}',
+    now(), now(), '', '', '', ''
+  )
+on conflict (id) do nothing;
+
+insert into auth.identities (
+  id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at
+) values
+  (
+    gen_random_uuid(), 'a0000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    '{"sub":"a0000000-0000-4000-8000-000000000001","email":"owner@kafe.test","email_verified":true,"phone_verified":false}',
+    'email', now(), now(), now()
+  ),
+  (
+    gen_random_uuid(), 'a0000000-0000-4000-8000-000000000002',
+    'a0000000-0000-4000-8000-000000000002',
+    '{"sub":"a0000000-0000-4000-8000-000000000002","email":"kasir@kafe.test","email_verified":true,"phone_verified":false}',
+    'email', now(), now(), now()
+  )
+on conflict do nothing;
+
+update public.profiles set role = 'owner'
+where id = 'a0000000-0000-4000-8000-000000000001';
+
+-- PIN demo: 123456. Ganti sebelum demo dibagikan.
+insert into public.supervisor_pins (user_id, pin_hash)
+values (
+  'a0000000-0000-4000-8000-000000000001',
+  extensions.crypt('123456', extensions.gen_salt('bf', 10))
+)
+on conflict (user_id) do update set
+  pin_hash = excluded.pin_hash,
+  failed_count = 0,
+  locked_until = null;
+
 insert into public.categories (id, name) values
   ('11111111-1111-4111-8111-111111111101', 'Kopi'),
   ('11111111-1111-4111-8111-111111111102', 'Non-Kopi'),

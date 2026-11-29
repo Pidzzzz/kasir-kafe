@@ -29,6 +29,13 @@ npm run dev
 
 Setup database, akun demo, dan PIN: lihat `docs/setup-supabase.md`.
 
+**Akun demo** (data fiktif, dibuat oleh `supabase/seed.sql`):
+
+| Email | Kata sandi | Peran | PIN supervisor |
+| --- | --- | --- | --- |
+| `owner@kafe.test` | `kafe12345` | owner | `123456` |
+| `kasir@kafe.test` | `kafe12345` | kasir | — |
+
 ## Perintah
 
 | Perintah | Isi |

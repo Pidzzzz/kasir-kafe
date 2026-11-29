@@ -44,8 +44,9 @@
 - [x] **Step 1:** Tulis migrasi skema (10 tabel + constraint uang sesuai architecture §4).
 - [x] **Step 2:** Tulis migrasi RLS: `enable row level security`, revoke tulis, policy baca per peran, `private.is_owner()`.
 - [x] **Step 3:** Seed menu contoh + `app_settings`.
-- [ ] **Step 4:** Verifikasi: SQL dijalankan di proyek Supabase (butuh DB password / SQL editor).
-  **Belum dijalankan** — menunggu password database atau eksekusi manual di SQL Editor.
+- [x] **Step 4:** Verifikasi: migrasi + seed diterapkan ke proyek cloud lewat session pooler
+  (`db push --remote … --include-seed`). Kedua akun demo login, `anon` ditolak, kasir/owner
+  dipisah RLS. Tes pgTAP tetap belum dijalankan karena `supabase test db` butuh Docker.
 
 ### Task 2: Klien Supabase, tipe, aturan akses
 

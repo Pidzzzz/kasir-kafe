@@ -1,75 +1,83 @@
 # Menyiapkan Supabase
 
-Proyek: `https://csslvykelmzstrkwgooy.supabase.co` (region pilihan pemilik proyek).
-Kunci publishable ada di `.env.local`; file itu tidak di-commit.
+Proyek: `https://csslvykelmzstrkwgooy.supabase.co` (region ap-southeast-1).
+Kunci publishable ada di `.env.local` dan tidak di-commit.
 
-## 1. Terapkan migrasi
+Catatan koneksi: host langsung `db.<ref>.supabase.co` hanya punya alamat IPv6, jadi dari
+mesin tanpa IPv6 gunakan session pooler:
 
-**Cara A — CLI (butuh password database dari Project Settings → Database):**
-
-```bash
-npx supabase link --project-ref csslvykelmzstrkwgooy
-npx supabase db push
+```
+postgresql://postgres.csslvykelmzstrkwgooy:<password>@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres
 ```
 
-**Cara B — SQL Editor:** jalankan isi file berikut berurutan, salin-tempel:
+## 1. Terapkan migrasi + seed
 
-1. `supabase/migrations/20261130000001_init_schema.sql`
-2. `supabase/migrations/20261130000002_rls_grants.sql`
-3. `supabase/migrations/20261130000003_profile_trigger.sql`
-4. `supabase/seed.sql` (menu contoh + `app_settings.demo_mode = true`)
+```bash
+npx supabase db push \
+  --remote "postgresql://postgres.csslvykelmzstrkwgooy:<password>@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres" \
+  --include-seed --yes
+```
 
-Migrasi sudah mengaktifkan RLS pada setiap tabel, jadi toggle
+`--include-seed` menjalankan `supabase/seed.sql`: menu contoh, `app_settings.demo_mode = true`,
+dua akun demo, dan PIN demo. Aman dijalankan ulang (id tetap, konflik diabaikan).
+
+Migrasi sudah mengaktifkan RLS di setiap tabel, jadi toggle
 "Enable RLS on new tables automatically" di dashboard tidak perlu dinyalakan.
 
 ## 2. Matikan pendaftaran publik
 
 Dashboard → Authentication → Sign In / Providers → matikan **Allow new users to sign up**.
-Tanpa ini, siapa pun bisa membuat akun (akun tanpa profil tetap tidak bisa masuk ke aplikasi,
-tapi jangan bergantung pada itu).
 
-## 3. Buat akun demo
+Status saat Tahap 1 selesai: **belum dimatikan** (`disable_signup = false`). Pendaftaran
+masih menunggu konfirmasi email (`mailer_autoconfirm = false`), jadi akun baru belum bisa
+login, tetapi matikan sebelum demo dibagikan.
 
-Dashboard → Authentication → Users → **Add user** (centang auto-confirm), dua akun:
+## 3. Akun demo
 
-| Email | Peran |
-| --- | --- |
-| `owner@kafe.test` | owner |
-| `kasir@kafe.test` | cashier |
+Dibuat oleh seed (data fiktif):
 
-Trigger `private.handle_new_user` otomatis membuat baris `profiles` dengan peran default
-`cashier`. Jadikan owner, lalu isi PIN 6 digit:
+| Email | Kata sandi | Peran | PIN supervisor |
+| --- | --- | --- | --- |
+| `owner@kafe.test` | `kafe12345` | owner | `123456` |
+| `kasir@kafe.test` | `kafe12345` | cashier | — |
+
+Trigger `private.handle_new_user` membuat baris `profiles` dari `raw_user_meta_data.name`.
+
+Ganti kata sandi lewat Dashboard (Authentication → Users) dan PIN lewat SQL berikut sebelum
+demo dibagikan:
 
 ```sql
-update public.profiles set role = 'owner' where id = (
-  select id from auth.users where email = 'owner@kafe.test'
-);
-
 insert into public.supervisor_pins (user_id, pin_hash)
-select id, extensions.crypt('123456', extensions.gen_salt('bf', 10))
+select id, extensions.crypt('<pin-baru>', extensions.gen_salt('bf', 10))
 from auth.users where email = 'owner@kafe.test'
-on conflict (user_id) do update set pin_hash = excluded.pin_hash, failed_count = 0, locked_until = null;
+on conflict (user_id) do update set
+  pin_hash = excluded.pin_hash, failed_count = 0, locked_until = null;
 ```
 
-Ganti PIN `123456` sebelum demo dibagikan. PIN hanya disimpan sebagai hash.
+## 4. Verifikasi RLS
 
-## 4. Periksa
+Tanpa sesi user, permintaan tabel apa pun harus ditolak:
 
 ```bash
-curl "https://csslvykelmzstrkwgooy.supabase.co/rest/v1/profiles?select=id" \
+curl -s -o /dev/null -w "%{http_code}\n" \
+  "https://csslvykelmzstrkwgooy.supabase.co/rest/v1/profiles?select=id" \
   -H "apikey: $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
 ```
 
-Tanpa sesi user, permintaan ini harus gagal (401/403). Kalau mengembalikan data, RLS bocor —
-jangan lanjut.
+Harus `401` (grant ditolak), bukan `200`. Yang sudah diperiksa pada 30 Nov 2026:
 
-## 5. Tes database
+- `anon` ditolak di `profiles`, `categories`, `supervisor_pins`, `orders` (401).
+- Kasir hanya membaca profilnya sendiri; owner membaca semua.
+- Kasir ditolak menulis `orders` dan `categories`, membaca `supervisor_pins` dan `audit_logs` (403).
 
-`npx supabase test db` butuh Docker (tidak tersedia di mesin pengembangan ini) atau
-koneksi langsung:
+## 5. Tes pgTAP
 
-```bash
-npx supabase test db --db-url "postgresql://postgres:<password>@db.csslvykelmzstrkwgooy.supabase.co:5432/postgres"
-```
+`npx supabase test db` menjalankan pgTAP di dalam container, jadi **Docker wajib**.
+`--db-url` hanya mengganti target database, bukan runtime-nya. Di mesin ini Docker tidak ada,
+sehingga `supabase/tests/database/0001_rls.test.sql` belum pernah dijalankan.
 
-Jangan jalankan perintah destruktif ke database remote tanpa izin.
+## 6. Reset data demo
+
+Belum ada skrip reset. Untuk sekarang, jalankan `db push --include-seed` ulang untuk
+memulihkan menu dan akun, lalu hapus baris `orders`/`shifts` secara manual bila nanti ada
+data transaksi. Jangan jalankan reset ke database remote tanpa izin.

@@ -16,9 +16,9 @@ ditegakkan database. Belum ada transaksi: RPC `open_shift`/`create_order` dibuat
 - Cek peran di aplikasi hanya untuk navigasi; batas keamanan tetap RLS.
 - Mode demo (`app_settings.demo_mode`) dibuat sebagai data + penanda UI di Tahap 1;
   penegakan penuh (tolak tulis menu/PIN) menyusul di Tahap 4/5 sesuai rencana tahapan.
-- Akun demo dibuat lewat Dashboard Supabase (pendaftaran publik dimatikan), bukan seed
-  `auth.users`, karena seed langsung ke `auth.users`/`auth.identities` rapuh di cloud.
-  Seed hanya berisi menu contoh dan `app_settings`.
+- Akun demo dibuat di `supabase/seed.sql` (baris `auth.users` + `auth.identities`), bukan lewat
+  Dashboard, karena CLI tanpa access token tidak bisa memakai Admin API dan Docker tidak ada.
+  Sudah diuji: kedua akun berhasil login dan peran terbaca dari `profiles`.
 
 ## Di luar Tahap 1
 RPC transaksi, void, diskon, tutup shift, dashboard berisi angka, dan pengujian pgTAP

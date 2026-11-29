@@ -52,7 +52,14 @@ export default async function AppLayout({
           <header className="border-b border-line px-4 py-3 lg:hidden">
             <div className="flex items-center justify-between gap-4">
               <Brand compact />
-              <LogoutButton />
+              <div className="flex items-center gap-2">
+                {demoMode ? (
+                  <span className="rounded-full border border-line px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                    Demo
+                  </span>
+                ) : null}
+                <LogoutButton />
+              </div>
             </div>
             <nav aria-label="Navigasi utama" className="mt-3">
               <NavLinks items={items} />
