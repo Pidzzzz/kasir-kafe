@@ -21,6 +21,9 @@ npx supabase db push \
 `--include-seed` menjalankan `supabase/seed.sql`: menu contoh, `app_settings.demo_mode = true`,
 dua akun demo, dan PIN demo. Aman dijalankan ulang (id tetap, konflik diabaikan).
 
+Tanpa CLI: buka SQL Editor, jalankan semua file di `supabase/migrations/` berurutan menurut
+nama (7 file pada Tahap 5), lalu `supabase/seed.sql`.
+
 Migrasi sudah mengaktifkan RLS di setiap tabel, jadi toggle
 "Enable RLS on new tables automatically" di dashboard tidak perlu dinyalakan.
 
@@ -28,7 +31,7 @@ Migrasi sudah mengaktifkan RLS di setiap tabel, jadi toggle
 
 Dashboard → Authentication → Sign In / Providers → matikan **Allow new users to sign up**.
 
-Status saat Tahap 1 selesai: **belum dimatikan** (`disable_signup = false`). Pendaftaran
+Status saat Tahap 5 selesai: **belum dimatikan** (`disable_signup = false`). Pendaftaran
 masih menunggu konfirmasi email (`mailer_autoconfirm = false`), jadi akun baru belum bisa
 login, tetapi matikan sebelum demo dibagikan.
 
