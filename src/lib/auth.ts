@@ -17,24 +17,37 @@ export type Session = {
 };
 
 /**
- * Pengguna terverifikasi + baris profilnya. `getUser()` memeriksa ke server auth,
- * jadi cookie yang dipalsukan tidak lolos.
+ * Pengguna terverifikasi + baris profilnya.
+ * getClaims() memverifikasi JWT di proses server (kunci publik di-cache), tanpa
+ * round-trip ke auth server. getUser() hanya dipakai bila klaim tidak terbaca.
  */
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
-  if (!user) return null;
+  let userId: string | null = null;
+
+  const { data: claims, error: claimsError } = await supabase.auth.getClaims();
+  const sub = claims?.claims?.sub;
+  if (!claimsError && typeof sub === "string") {
+    userId = sub;
+  }
+
+  if (!userId) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    userId = user?.id ?? null;
+  }
+
+  if (!userId) return null;
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, name, role")
-    .eq("id", user.id)
+    .eq("id", userId)
     .maybeSingle();
 
-  return { userId: user.id, viewer: profile ?? null };
+  return { userId, viewer: profile ?? null };
 });
 
 export async function requireRole(role: Role): Promise<Viewer> {

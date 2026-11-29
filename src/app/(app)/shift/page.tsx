@@ -6,7 +6,7 @@ import { getApprovers } from "@/lib/approvers";
 import { formatTime } from "@/lib/datetime";
 import { formatRupiah } from "@/lib/money";
 import type { ShiftOrder, ShiftSummary } from "@/lib/shift";
-import { getActiveShift, getShiftOrders } from "@/lib/shift";
+import { getShiftBundle } from "@/lib/shift";
 import { chipClass, inputClass, labelClass, summaryQuietClass } from "@/lib/ui";
 import { MoneyInput } from "@/components/money-input";
 import { SubmitButton } from "@/components/submit-button";
@@ -22,12 +22,13 @@ export default async function ShiftPage({
 }) {
   await requireRole("cashier");
 
-  const [shift, approvers, params] = await Promise.all([
-    getActiveShift(),
+  const [bundle, approvers, params] = await Promise.all([
+    getShiftBundle(),
     getApprovers(),
     searchParams,
   ]);
-  const orders = shift ? await getShiftOrders(shift.id) : [];
+  const shift = bundle?.shift ?? null;
+  const orders = bundle?.orders ?? [];
 
   return (
     <div className="mx-auto max-w-[880px]">

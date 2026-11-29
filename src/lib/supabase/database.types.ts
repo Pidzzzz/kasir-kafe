@@ -152,7 +152,15 @@ export type Database = {
           note?: string | null;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "orders_shift_id_fkey";
+            columns: ["id"];
+            isOneRelation: false;
+            referencedRelation: "orders";
+            referencedColumns: ["shift_id"];
+          },
+        ];
       };
       orders: {
         Row: {

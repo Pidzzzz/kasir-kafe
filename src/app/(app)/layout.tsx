@@ -20,12 +20,11 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getSession();
+  const [session, demoMode] = await Promise.all([getSession(), getDemoMode()]);
   if (!session?.viewer) redirect("/login");
 
   const viewer = session.viewer;
   const items = NAV.filter((item) => canAccess(viewer.role, item.href));
-  const demoMode = await getDemoMode();
 
   return (
     <div className="min-h-dvh">
