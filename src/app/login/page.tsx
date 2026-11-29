@@ -28,12 +28,12 @@ export default async function LoginPage() {
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-[5fr_7fr]">
-      <section className="hidden flex-col justify-between bg-brew px-10 py-12 text-cream lg:flex">
+      <section className="hidden flex-col justify-between bg-azure px-10 py-12 text-paper lg:flex">
         <div className="flex items-center justify-between">
           <span className="font-display text-[20px] font-semibold tracking-tight">
             Kasir Kafe
           </span>
-          <span className="rounded-full border border-cream/25 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-cream/70">
+          <span className="rounded-full border border-paper/30 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-paper/80">
             Demo
           </span>
         </div>
@@ -42,16 +42,16 @@ export default async function LoginPage() {
           <h2 className="font-display text-[34px] leading-[1.15] tracking-tight">
             Tahu ke mana uang kafe pergi, setiap shift.
           </h2>
-          <p className="mt-4 max-w-[36ch] text-[14px] leading-7 text-cream/70">
+          <p className="mt-4 max-w-[36ch] text-[14px] leading-7 text-paper/80">
             Tutup shift menghitung selisih sendiri. Setiap void dan diskon
             tercatat dengan pelaku, penyetuju, alasan, dan waktu.
           </p>
 
-          <dl className="mt-10 w-full max-w-[280px] border-y border-dashed border-cream/20 py-4 font-mono text-[12px] leading-8 text-cream/60">
+          <dl className="mt-10 w-full max-w-[280px] border-y border-dashed border-paper/25 py-4 font-mono text-[12px] leading-8 text-paper/75">
             {LEDGER.map((row) => (
               <div key={row} className="flex justify-between gap-4">
                 <dt>{row}</dt>
-                <dd aria-hidden className="text-cream/30">
+                <dd aria-hidden className="text-paper/45">
                   —
                 </dd>
               </div>
@@ -59,7 +59,7 @@ export default async function LoginPage() {
           </dl>
         </div>
 
-        <p className="max-w-[34ch] text-[12px] leading-6 text-cream/45">
+        <p className="max-w-[34ch] text-[12px] leading-6 text-paper/65">
           Portofolio. Seluruh data di aplikasi ini fiktif dan akun hanya dibuat
           oleh owner.
         </p>

@@ -1,22 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  /* Satu hue hangat: kertas, kopi, kuningan. Struktur lewat border, bukan bayangan. */
-  --color-canvas: #f7f4ef;
-  --color-surface: #fffdf8;
-  --color-inset: #f1ebe1;
-  --color-ink: #221c17;
-  --color-muted: #6c6157;
-  --color-line: #e5ded3;
-  --color-line-strong: #cfc4b5;
-  --color-accent: #7a3e1d;
-  --color-accent-deep: #5d2e14;
-  --color-accent-wash: #f4e7db;
+  /* Satu hue biru: Dark Azure #00638E di atas Paper White #FFFFFF.
+     Struktur lewat border tipis, bukan bayangan. */
+  --color-canvas: #f5f8fa;
+  --color-surface: #ffffff;
+  --color-inset: #eef3f6;
+  --color-ink: #0c1a21;
+  --color-muted: #5a6b74;
+  --color-line: #e0e7ec;
+  --color-line-strong: #bccbd4;
+  --color-accent: #00638e;
+  --color-accent-deep: #004e70;
+  --color-accent-wash: #e6f0f6;
   --color-danger: #a1221a;
   --color-danger-wash: #fbeae7;
   --color-ok: #2f6b4f;
-  --color-brew: #241a13;
-  --color-cream: #f6ece0;
+  --color-azure: #00638e;
+  --color-azure-deep: #004e70;
+  --color-paper: #ffffff;
 
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
