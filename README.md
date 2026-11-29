@@ -1,5 +1,10 @@
 # Kasir Kafe
 
+[![CI](https://github.com/Pidzzzz/kasir-kafe/actions/workflows/ci.yml/badge.svg)](https://github.com/Pidzzzz/kasir-kafe/actions/workflows/ci.yml)
+
+**Demo langsung: [kasir-kafe-six.vercel.app](https://kasir-kafe-six.vercel.app)** — tombol
+"Coba sebagai kasir" atau "Lihat sebagai owner" langsung masuk ke akun demo, tanpa daftar.
+
 Aplikasi kasir web untuk satu kafe kecil. Nilai utamanya bukan "aplikasi POS", tapi
 **tahu ke mana uang kafe pergi, setiap shift**:
 
