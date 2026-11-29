@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth";
-import type { MenuCategory, MenuProduct } from "@/lib/menu";
+import type { MenuCategory, MenuOption, MenuProduct } from "@/lib/menu";
 import { getMenu } from "@/lib/menu";
 import { formatRupiah } from "@/lib/money";
 import { getDemoMode } from "@/lib/settings";
 import {
+  chipClass,
   inputClass,
   labelClass,
   summaryButtonClass,
+  summaryLinkClass,
   summaryQuietClass,
 } from "@/lib/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -24,6 +26,10 @@ import {
 } from "./actions";
 
 export const metadata: Metadata = { title: "Menu" };
+
+/** Form ubah tampil sebagai panel di bawah tombolnya, tidak mendorong lebar baris. */
+const popoverClass =
+  "mt-2 w-full rounded-card border border-line bg-surface p-3 shadow-[0_16px_40px_-24px_rgba(12,26,33,0.55)] sm:absolute sm:right-0 sm:top-full sm:z-20 sm:w-[540px]";
 
 export default async function MenuPage({
   searchParams,
@@ -45,10 +51,7 @@ export default async function MenuPage({
   const optionCount = categories.reduce(
     (total, category) =>
       total +
-      category.products.reduce(
-        (sum, product) => sum + product.options.length,
-        0,
-      ),
+      category.products.reduce((sum, product) => sum + product.options.length, 0),
     0,
   );
 
@@ -73,7 +76,7 @@ export default async function MenuPage({
             <summary className={summaryButtonClass}>Tambah kategori</summary>
             <form
               action={createCategory}
-              className="mt-2 flex items-end gap-2 rounded-card border border-line bg-surface p-3"
+              className="mt-2 flex flex-wrap items-end gap-2 rounded-card border border-line bg-surface p-3"
             >
               <div className="w-[220px]">
                 <label htmlFor="new-category" className={labelClass}>
@@ -94,8 +97,25 @@ export default async function MenuPage({
         )}
       </div>
 
-      <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-        {categories.length} kategori · {productCount} produk · {optionCount} opsi
+      <p className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[12px] text-muted">
+        <span>
+          <span className="tnum font-mono text-[13px] text-ink">
+            {categories.length}
+          </span>{" "}
+          kategori
+        </span>
+        <span>
+          <span className="tnum font-mono text-[13px] text-ink">
+            {productCount}
+          </span>{" "}
+          produk
+        </span>
+        <span>
+          <span className="tnum font-mono text-[13px] text-ink">
+            {optionCount}
+          </span>{" "}
+          opsi
+        </span>
       </p>
 
       {params.ok ? <Notice tone="ok">{params.ok}</Notice> : null}
@@ -103,13 +123,14 @@ export default async function MenuPage({
       {demoMode ? (
         <Notice tone="demo">
           Mode demo: menu dikunci. Perubahan hanya bisa dilakukan setelah
-          pemilik proyek mematikan <span className="font-mono">demo_mode</span>.
+          pemilik proyek mematikan{" "}
+          <span className="font-mono text-[12px]">demo_mode</span>.
         </Notice>
       ) : null}
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-6 space-y-5">
         {categories.length === 0 ? (
-          <p className="rounded-card border border-dashed border-line-strong bg-surface px-5 py-8 text-center text-[14px] text-muted">
+          <p className="rounded-card border border-dashed border-line-strong bg-surface px-5 py-10 text-center text-[14px] text-muted">
             Menu masih kosong. Tambahkan kategori pertama di atas.
           </p>
         ) : (
@@ -134,27 +155,30 @@ function CategoryCard({
   demoMode: boolean;
 }) {
   return (
-    <section className="overflow-hidden rounded-card border border-line bg-surface">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 md:px-5">
-        <div className="flex min-w-0 items-baseline gap-3">
-          <h2 className="truncate text-[15px] font-medium">{category.name}</h2>
-          <span className="shrink-0 text-[12px] text-muted">
+    <section className="rounded-card border border-line bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3.5 md:px-5">
+        <div className="flex min-w-0 items-baseline gap-2.5">
+          <h2 className="truncate text-[16px] font-medium tracking-tight">
+            {category.name}
+          </h2>
+          <span className="tnum shrink-0 text-[12px] text-muted">
             {category.products.length} produk
           </span>
           {category.isActive ? null : (
-            <span className="shrink-0 rounded-full border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-              Nonaktif
-            </span>
+            <span className={`${chipClass} shrink-0`}>Nonaktif</span>
           )}
         </div>
 
         {demoMode ? null : (
           <div className="flex items-center gap-1.5">
-            <details>
-              <summary className={summaryQuietClass}>Ubah</summary>
+            <details className="group relative">
+              <summary className={summaryQuietClass}>
+                <Chevron />
+                Ubah
+              </summary>
               <form
                 action={updateCategory}
-                className="mt-2 flex items-end gap-2 rounded-card border border-line bg-canvas p-3"
+                className={`${popoverClass} flex flex-wrap items-end gap-2`}
               >
                 <input type="hidden" name="id" value={category.id} />
                 <input
@@ -186,7 +210,7 @@ function CategoryCard({
 
       <ul>
         {category.products.length === 0 ? (
-          <li className="px-4 py-4 text-[13px] text-muted md:px-5">
+          <li className="px-4 py-5 text-[13px] text-muted md:px-5">
             Belum ada produk di kategori ini.
           </li>
         ) : (
@@ -198,8 +222,10 @@ function CategoryCard({
 
       {demoMode ? null : (
         <div className="border-t border-line px-4 py-3 md:px-5">
-          <details>
-            <summary className={summaryQuietClass}>+ Tambah produk</summary>
+          <details className="group relative">
+            <summary className="flex h-9 cursor-pointer list-none items-center justify-center rounded-control border border-dashed border-line-strong text-[12px] text-muted transition-colors hover:bg-inset hover:text-ink [&::-webkit-details-marker]:hidden">
+              + Tambah produk
+            </summary>
             <form
               action={createProduct}
               className="mt-2 flex flex-wrap items-end gap-2 rounded-card border border-line bg-canvas p-3"
@@ -257,75 +283,90 @@ function ProductRow({
   const hiddenOptions = product.options.length - activeOptions.length;
 
   return (
-    <li className="border-t border-line px-4 py-3 first:border-t-0 md:px-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <li className="border-t border-line px-4 py-3.5 first:border-t-0 md:px-5">
+      <div className="grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
         <div className="min-w-0">
-          <p className="flex flex-wrap items-baseline gap-2 text-[14px]">
-            <span className={product.isActive ? "" : "text-muted line-through"}>
+          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span
+              className={`text-[15px] leading-6 ${
+                product.isActive ? "text-ink" : "text-muted line-through"
+              }`}
+            >
               {product.name}
             </span>
-            <span className="tnum font-mono text-[13px] text-muted">
-              {formatRupiah(product.price)}
-            </span>
             {product.isActive ? null : (
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-                Nonaktif
-              </span>
+              <span className={chipClass}>Nonaktif</span>
             )}
           </p>
           {activeOptions.length > 0 ? (
-            <p className="mt-1 max-w-[60ch] text-[12px] leading-5 text-muted">
-              {optionSummary(activeOptions)}
-              {hiddenOptions > 0 ? ` · +${hiddenOptions} nonaktif` : ""}
+            <p className="mt-1 text-[12.5px] leading-5 text-muted">
+              <OptionSummary options={activeOptions} />
+              {hiddenOptions > 0 ? (
+                <span className="text-line-strong">
+                  {" "}
+                  · +{hiddenOptions} nonaktif
+                </span>
+              ) : null}
             </p>
           ) : null}
         </div>
 
-        {demoMode ? null : (
-          <div className="flex items-center gap-1.5">
-            <details>
-              <summary className={summaryQuietClass}>Ubah</summary>
-              <form
-                action={updateProduct}
-                className="mt-2 flex flex-wrap items-end gap-2 rounded-card border border-line bg-canvas p-3"
-              >
+        <div className="flex items-center justify-between gap-3 sm:justify-end">
+          <span className="tnum font-mono text-[13.5px] text-ink">
+            {formatRupiah(product.price)}
+          </span>
+
+          {demoMode ? null : (
+            <div className="flex items-center gap-1.5">
+              <details className="group relative">
+                <summary className={summaryQuietClass}>
+                  <Chevron />
+                  Ubah
+                </summary>
+                <form
+                  action={updateProduct}
+                  className={`${popoverClass} flex flex-wrap items-end gap-2`}
+                >
+                  <input type="hidden" name="id" value={product.id} />
+                  <input
+                    aria-label="Nama produk"
+                    name="name"
+                    required
+                    maxLength={60}
+                    defaultValue={product.name}
+                    className={`${inputClass} w-[220px]`}
+                  />
+                  <input
+                    aria-label="Harga"
+                    name="price"
+                    required
+                    inputMode="numeric"
+                    defaultValue={product.price.toLocaleString("id-ID")}
+                    className={`${inputClass} w-[140px]`}
+                  />
+                  <SubmitButton variant="quiet">Simpan</SubmitButton>
+                </form>
+              </details>
+
+              <form action={setProductActive}>
                 <input type="hidden" name="id" value={product.id} />
                 <input
-                  aria-label="Nama produk"
-                  name="name"
-                  required
-                  maxLength={60}
-                  defaultValue={product.name}
-                  className={`${inputClass} w-[220px]`}
+                  type="hidden"
+                  name="is_active"
+                  value={String(!product.isActive)}
                 />
-                <input
-                  aria-label="Harga"
-                  name="price"
-                  required
-                  inputMode="numeric"
-                  defaultValue={product.price.toLocaleString("id-ID")}
-                  className={`${inputClass} w-[140px]`}
-                />
-                <SubmitButton variant="quiet">Simpan</SubmitButton>
+                <SubmitButton variant="quiet" pendingLabel="…">
+                  {product.isActive ? "Nonaktifkan" : "Aktifkan"}
+                </SubmitButton>
               </form>
-            </details>
-
-            <form action={setProductActive}>
-              <input type="hidden" name="id" value={product.id} />
-              <input
-                type="hidden"
-                name="is_active"
-                value={String(!product.isActive)}
-              />
-              <SubmitButton variant="quiet" pendingLabel="…">
-                {product.isActive ? "Nonaktifkan" : "Aktifkan"}
-              </SubmitButton>
-            </form>
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
 
-      <OptionManager product={product} demoMode={demoMode} />
+      {demoMode && product.options.length === 0 ? null : (
+        <OptionManager product={product} demoMode={demoMode} />
+      )}
     </li>
   );
 }
@@ -338,8 +379,9 @@ function OptionManager({
   demoMode: boolean;
 }) {
   return (
-    <details className="mt-2">
-      <summary className={summaryQuietClass}>
+    <details className="group mt-2">
+      <summary className={summaryLinkClass}>
+        <Chevron />
         Kelola opsi ({product.options.length})
       </summary>
 
@@ -348,12 +390,13 @@ function OptionManager({
           {product.options.map((option) => (
             <li
               key={option.id}
-              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2"
             >
-              <p className="text-[13px]">
-                <span className="text-muted">{option.groupName} · </span>
+              <p className="min-w-0 text-[13px] leading-5">
+                <span className="text-muted">{option.groupName}</span>
+                <span className="mx-1.5 text-line-strong">·</span>
                 <span
-                  className={option.isActive ? "" : "text-muted line-through"}
+                  className={option.isActive ? "text-ink" : "text-muted line-through"}
                 >
                   {option.name}
                 </span>
@@ -366,11 +409,11 @@ function OptionManager({
 
               {demoMode ? null : (
                 <div className="flex items-center gap-1.5">
-                  <details>
+                  <details className="group relative">
                     <summary className={summaryQuietClass}>Ubah</summary>
                     <form
                       action={updateOption}
-                      className="mt-2 flex flex-wrap items-end gap-2 rounded-card border border-line bg-canvas p-3"
+                      className={`${popoverClass} flex flex-wrap items-end gap-2`}
                     >
                       <input type="hidden" name="id" value={option.id} />
                       <input
@@ -419,12 +462,14 @@ function OptionManager({
       ) : null}
 
       {demoMode ? (
-        <p className="mt-2 text-[12px] text-muted">
+        <p className="mt-2 pl-4 text-[12px] text-muted">
           Opsi dikunci selama mode demo.
         </p>
       ) : (
-        <details className="mt-2">
-          <summary className={summaryQuietClass}>+ Tambah opsi</summary>
+        <details className="group mt-1">
+          <summary className={`${summaryLinkClass} pl-4`}>
+            + Tambah opsi
+          </summary>
           <form
             action={createOption}
             className="mt-2 flex flex-wrap items-end gap-2 rounded-card border border-line bg-surface p-3"
@@ -461,15 +506,47 @@ function OptionManager({
   );
 }
 
-function optionSummary(options: MenuProduct["options"]) {
+function OptionSummary({ options }: { options: MenuOption[] }) {
   const groups = new Map<string, string[]>();
   for (const option of options) {
     const names = groups.get(option.groupName) ?? [];
     names.push(option.name);
     groups.set(option.groupName, names);
   }
-  return Array.from(groups, ([group, names]) => `${group}: ${names.join(", ")}`).join(
-    " · ",
+
+  return (
+    <>
+      {Array.from(groups, ([group, names], index) => (
+        <span key={group}>
+          {index > 0 ? (
+            <span className="mx-1.5 text-muted/45">·</span>
+          ) : null}
+          <span className="text-[10px] uppercase tracking-[0.08em] text-muted">
+            {group}
+          </span>{" "}
+          <span className="text-ink/75">{names.join(", ")}</span>
+        </span>
+      ))}
+    </>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden
+      className="size-3 shrink-0 transition-transform group-open:rotate-90"
+    >
+      <path
+        d="M6 3.5 10.5 8 6 12.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

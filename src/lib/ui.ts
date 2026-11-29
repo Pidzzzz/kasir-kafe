@@ -8,3 +8,9 @@ export const summaryButtonClass =
 
 export const summaryQuietClass =
   "inline-flex h-8 cursor-pointer list-none items-center rounded-control border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-inset hover:text-ink [&::-webkit-details-marker]:hidden";
+
+export const summaryLinkClass =
+  "inline-flex cursor-pointer list-none items-center gap-1 text-[12px] text-accent transition-colors hover:text-accent-deep [&::-webkit-details-marker]:hidden";
+
+export const chipClass =
+  "inline-flex items-center rounded-full border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted";
