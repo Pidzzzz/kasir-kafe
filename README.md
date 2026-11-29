@@ -32,6 +32,10 @@ Dibuat oleh `supabase/seed.sql` (data fiktif):
 | `owner@kafe.test` | `kafe12345` | owner | `123456` |
 | `kasir@kafe.test` | `kafe12345` | kasir | — |
 
+Halaman depan punya tombol **Coba sebagai kasir** / **Lihat sebagai owner** yang langsung
+masuk ke akun demo (sekali klik, tanpa mengetik). Kredensialnya dibaca dari environment
+`DEMO_*` di server; kosongkan variabel itu untuk menyembunyikan tombolnya.
+
 `app_settings.demo_mode = true` di seed: menu dan PIN dikunci. Cara membukanya ada di
 `docs/setup-supabase.md`.
 
@@ -134,11 +138,20 @@ supabase/
 ## Deploy (Vercel)
 
 1. Import repo ke Vercel, framework Next.js terdeteksi otomatis.
-2. Environment variables: `NEXT_PUBLIC_SUPABASE_URL`,
-   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+2. Environment variables:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `DEMO_CASHIER_EMAIL`, `DEMO_CASHIER_PASSWORD`
+   - `DEMO_OWNER_EMAIL`, `DEMO_OWNER_PASSWORD`
+
+   Empat `DEMO_*` hanya untuk tombol sekali-klik di halaman depan. Jangan beri awalan
+   `NEXT_PUBLIC_`; nilainya tidak boleh sampai ke browser.
 3. Supabase → Authentication → URL Configuration → isi Site URL dengan domain Vercel.
 4. Matikan **Allow new users to sign up**.
-5. Uji alur di URL produksi: login kasir, transaksi, tutup shift.
+5. Uji alur di URL produksi: halaman depan → tombol demo → transaksi → tutup shift.
+
+Setelah dapat URL produksi, ganti tautan `https://github.com/Pidzzzz/kasir-kafe` dan tambahkan
+link demo di bagian atas README ini.
 
 ## Batas yang diketahui
 
