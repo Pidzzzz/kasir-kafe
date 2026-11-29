@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(18);
 
 -- Data uji: satu owner, dua kasir.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -26,6 +26,13 @@ update public.profiles set role = 'owner' where id = 'aaaaaaaa-0000-4000-8000-00
 
 insert into public.shifts (id, cashier_id, opening_cash)
 values ('bbbbbbbb-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000003', 100000);
+
+insert into public.categories (id, name)
+values ('cccccccc-0000-4000-8000-000000000001', 'Uji Filter');
+
+insert into public.products (id, category_id, name, price, is_active)
+values ('dddddddd-0000-4000-8000-000000000001',
+        'cccccccc-0000-4000-8000-000000000001', 'Produk Nonaktif', 10000, false);
 
 select has_table('public', 'profiles', 'tabel profiles ada');
 select has_table('public', 'supervisor_pins', 'tabel supervisor_pins ada');
@@ -75,6 +82,16 @@ select throws_ok(
   'kasir tidak membaca audit_logs'
 );
 
+select throws_ok(
+  'insert into public.categories (name) values (''Kasir Nyasar'')',
+  '42501', null, 'kasir tidak bisa menambah kategori'
+);
+
+select is(
+  (select count(*)::int from public.products where name = 'Produk Nonaktif'), 0,
+  'kasir tidak melihat produk nonaktif'
+);
+
 reset role;
 
 -- Owner.
@@ -82,8 +99,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 
 select is(
-  (select count(*)::int from public.profiles), 3,
-  'owner membaca semua profil'
+  (select count(*)::int from public.profiles where id::text like 'aaaaaaaa-%'), 3,
+  'owner membaca semua profil uji'
 );
 
 select is(
@@ -91,11 +108,27 @@ select is(
   'owner membaca semua shift'
 );
 
-select lives_ok(
-  'insert into public.categories (name) values (''Uji Owner'')',
-  'owner bisa menambah kategori'
+select is(
+  (select demo_mode from public.app_settings where id = 1), true,
+  'seed menyalakan mode demo'
 );
 
+select throws_ok(
+  'insert into public.categories (name) values (''Tertolak Demo'')',
+  '42501', null, 'mode demo mengunci tulis menu'
+);
+
+reset role;
+
+update public.app_settings set demo_mode = false where id = 1;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+
+select lives_ok(
+  'insert into public.categories (name) values (''Uji Owner'')',
+  'owner bisa menambah kategori saat mode demo mati'
+);
 reset role;
 
 select * from finish();

@@ -54,7 +54,21 @@ on conflict (user_id) do update set
   pin_hash = excluded.pin_hash, failed_count = 0, locked_until = null;
 ```
 
-## 4. Verifikasi RLS
+## 4. Mode demo
+
+`seed.sql` menyalakan `app_settings.demo_mode = true`. Selama menyala, RLS menolak semua
+tulisan menu (kategori, produk, opsi) dan halaman `/menu` menyembunyikan formulir.
+
+Untuk mengubah menu, matikan dulu lewat SQL Editor Supabase:
+
+```sql
+update public.app_settings set demo_mode = false where id = 1;
+```
+
+Nyalakan lagi sebelum demo dibagikan. Perubahan hanya bisa dilakukan pemilik proyek lewat SQL;
+tidak ada tombol di aplikasi yang bisa mematikan mode demo.
+
+## 5. Verifikasi RLS
 
 Tanpa sesi user, permintaan tabel apa pun harus ditolak:
 
@@ -70,13 +84,17 @@ Harus `401` (grant ditolak), bukan `200`. Yang sudah diperiksa pada 30 Nov 2026:
 - Kasir hanya membaca profilnya sendiri; owner membaca semua.
 - Kasir ditolak menulis `orders` dan `categories`, membaca `supervisor_pins` dan `audit_logs` (403).
 
-## 5. Tes pgTAP
+## 6. Tes pgTAP
 
-`npx supabase test db` menjalankan pgTAP di dalam container, jadi **Docker wajib**.
-`--db-url` hanya mengganti target database, bukan runtime-nya. Di mesin ini Docker tidak ada,
-sehingga `supabase/tests/database/0001_rls.test.sql` belum pernah dijalankan.
+`npx supabase test db` menjalankan pgTAP di dalam container, jadi **Docker wajib**; `--db-url`
+hanya mengganti target, bukan runtime-nya.
 
-## 6. Reset data demo
+Di mesin tanpa Docker, file tes bisa dijalankan langsung dengan klien Postgres apa pun
+(misalnya `psql` atau node-postgres) memakai connection string pooler. Hasil terakhir
+(30 Nov 2026): **18/18 lolos**, termasuk RLS menu, mode demo, dan isolasi antar kasir.
+Tes berjalan di dalam transaksi lalu `rollback`, jadi data demo tidak berubah.
+
+## 7. Reset data demo
 
 Belum ada skrip reset. Untuk sekarang, jalankan `db push --include-seed` ulang untuk
 memulihkan menu dan akun, lalu hapus baris `orders`/`shifts` secara manual bila nanti ada

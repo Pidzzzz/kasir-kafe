@@ -10,14 +10,17 @@ Ini demo portofolio. Seluruh data fiktif.
 
 | Tahap | Isi | Status |
 | --- | --- | --- |
-| 1 | Fondasi: skema, RLS, login, peran | selesai (kode) |
-| 2 | Menu: kategori, produk, opsi | belum |
+| 1 | Fondasi: skema, RLS, login, peran | selesai |
+| 2 | Menu: kategori, produk, opsi | selesai |
 | 3 | Kasir: buka shift, transaksi, pembayaran | belum |
 | 4 | Anti-bocor: PIN, diskon, void, log, tutup shift | belum |
 | 5 | Dashboard, pengujian, deploy, README | belum |
 
-Tahap 1 belum punya alur transaksi. Halaman `/pos`, `/shift`, `/dashboard`, `/menu`,
-`/logs`, `/settings` hanya menjelaskan isi yang menyusul.
+Tahap 3 belum ada: halaman `/pos` dan `/shift` masih menjelaskan isi yang menyusul.
+
+`/menu` lengkap: tambah/ubah/nonaktifkan kategori, produk, dan opsi. Menu tidak pernah dihapus.
+Saat `app_settings.demo_mode = true` (default di seed), database menolak semua perubahan menu —
+lihat `docs/setup-supabase.md` untuk membukanya.
 
 ## Menjalankan
 
