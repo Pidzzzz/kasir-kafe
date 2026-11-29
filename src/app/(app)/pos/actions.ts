@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
 import { isUuid } from "@/lib/menu-input";
 import { createClient } from "@/lib/supabase/server";
@@ -107,9 +106,6 @@ export async function createOrder(
   if (!result?.ok) {
     return { ok: false, code: result?.code ?? "INVALID_INPUT" };
   }
-
-  revalidatePath("/shift");
-  revalidatePath("/dashboard");
 
   return {
     ok: true,

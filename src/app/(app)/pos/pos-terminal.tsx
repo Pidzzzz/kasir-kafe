@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { MenuCategory, MenuOption, MenuProduct } from "@/lib/menu";
 import { formatRupiah } from "@/lib/money";
 import type { CartLine } from "@/lib/order-preview";
@@ -52,6 +53,7 @@ export function PosTerminal({
   const [picked, setPicked] = useState<Record<string, string>>({});
   const dialogRef = useRef<HTMLDialogElement>(null);
   const hydrated = useRef(false);
+  const router = useRouter();
 
   const subtotal = cartSubtotal(lines);
   const total = Math.max(0, subtotal - discount);
@@ -256,7 +258,11 @@ export function PosTerminal({
 
           <button
             type="button"
-            onClick={() => setReceipt(null)}
+            onClick={() => {
+              setReceipt(null);
+              // Segarkan ringkasan shift di header setelah kasir menutup struk.
+              router.refresh();
+            }}
             className="mt-6 h-11 w-full rounded-control bg-accent text-[14px] font-medium text-white transition-colors hover:bg-accent-deep active:scale-[0.99]"
           >
             Transaksi baru
