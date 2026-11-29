@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  /* Satu hue hangat: kertas, kopi, kuningan. Struktur lewat border, bukan bayangan. */
+  --color-canvas: #f7f4ef;
+  --color-surface: #fffdf8;
+  --color-inset: #f1ebe1;
+  --color-ink: #221c17;
+  --color-muted: #6c6157;
+  --color-line: #e5ded3;
+  --color-line-strong: #cfc4b5;
+  --color-accent: #7a3e1d;
+  --color-accent-deep: #5d2e14;
+  --color-accent-wash: #f4e7db;
+  --color-danger: #a1221a;
+  --color-danger-wash: #fbeae7;
+  --color-ok: #2f6b4f;
+  --color-brew: #241a13;
+  --color-cream: #f6ece0;
+
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-control: 0.5rem;
+  --radius-card: 0.875rem;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans;
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-accent-wash);
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}

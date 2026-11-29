@@ -1,0 +1,51 @@
+# Kasir Kafe
+
+Aplikasi kasir web untuk satu kafe kecil. Nilai utamanya bukan "aplikasi POS", tapi
+**tahu ke mana uang kafe pergi, setiap shift**: harga, total, nomor antrean, dan selisih kas
+dihitung database; void dan diskon wajib PIN supervisor + alasan + tercatat.
+
+Ini demo portofolio. Seluruh data fiktif.
+
+## Status
+
+| Tahap | Isi | Status |
+| --- | --- | --- |
+| 1 | Fondasi: skema, RLS, login, peran | selesai (kode) |
+| 2 | Menu: kategori, produk, opsi | belum |
+| 3 | Kasir: buka shift, transaksi, pembayaran | belum |
+| 4 | Anti-bocor: PIN, diskon, void, log, tutup shift | belum |
+| 5 | Dashboard, pengujian, deploy, README | belum |
+
+Tahap 1 belum punya alur transaksi. Halaman `/pos`, `/shift`, `/dashboard`, `/menu`,
+`/logs`, `/settings` hanya menjelaskan isi yang menyusul.
+
+## Menjalankan
+
+```bash
+npm install
+cp .env.example .env.local   # isi URL dan publishable key Supabase
+npm run dev
+```
+
+Setup database, akun demo, dan PIN: lihat `docs/setup-supabase.md`.
+
+## Perintah
+
+| Perintah | Isi |
+| --- | --- |
+| `npm run dev` | Server pengembangan |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run test` | Vitest |
+| `npm run build` | Build produksi |
+| `npx supabase test db` | Tes pgTAP (butuh Docker atau `--db-url`) |
+
+## Arsitektur
+
+Batas keamanan ada di database: RLS aktif di semua tabel, `shifts`/`orders`/`order_items`/
+`audit_logs` hanya ditulis lewat RPC, dan `supervisor_pins` tidak bisa dibaca browser.
+Pengecekan peran di Next.js hanya untuk navigasi. Detail: `docs/architecture.md`,
+keputusan produk: `docs/PRD.md`.
+
+Stack: Next.js 16 (App Router), TypeScript strict, Tailwind CSS v4, Supabase (Auth + Postgres),
+Vitest, pgTAP.

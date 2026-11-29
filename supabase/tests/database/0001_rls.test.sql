@@ -1,0 +1,102 @@
+-- Tes RLS Tahap 1. Jalankan: npx supabase test db (butuh Docker atau --db-url).
+begin;
+
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+
+select plan(12);
+
+-- Data uji: satu owner, dua kasir.
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                        email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+                        created_at, updated_at, confirmation_token, recovery_token,
+                        email_change_token_new, email_change)
+values
+  ('aaaaaaaa-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000',
+   'authenticated', 'authenticated', 'owner@test.local', 'x', now(),
+   '{"provider":"email","providers":["email"]}', '{"name":"Owner Uji"}', now(), now(), '', '', '', ''),
+  ('aaaaaaaa-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000',
+   'authenticated', 'authenticated', 'kasir.a@test.local', 'x', now(),
+   '{"provider":"email","providers":["email"]}', '{"name":"Kasir A"}', now(), now(), '', '', '', ''),
+  ('aaaaaaaa-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000',
+   'authenticated', 'authenticated', 'kasir.b@test.local', 'x', now(),
+   '{"provider":"email","providers":["email"]}', '{"name":"Kasir B"}', now(), now(), '', '', '', '');
+
+update public.profiles set role = 'owner' where id = 'aaaaaaaa-0000-4000-8000-000000000001';
+
+insert into public.shifts (id, cashier_id, opening_cash)
+values ('bbbbbbbb-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000003', 100000);
+
+select has_table('public', 'profiles', 'tabel profiles ada');
+select has_table('public', 'supervisor_pins', 'tabel supervisor_pins ada');
+select has_table('public', 'orders', 'tabel orders ada');
+select has_table('public', 'audit_logs', 'tabel audit_logs ada');
+
+select ok(
+  (select bool_and(c.relrowsecurity) from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r'),
+  'RLS aktif di semua tabel public'
+);
+
+-- anon tidak punya akses.
+set local role anon;
+select throws_ok('select 1 from public.profiles', '42501', null,
+  'anon tidak bisa membaca profiles');
+reset role;
+
+-- Kasir A.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+
+select results_eq(
+  'select id from public.profiles order by id',
+  $$values ('aaaaaaaa-0000-4000-8000-000000000002'::uuid)$$,
+  'kasir hanya membaca profilnya sendiri'
+);
+
+select is_empty(
+  'select id from public.shifts',
+  'kasir tidak membaca shift kasir lain'
+);
+
+select throws_ok(
+  'insert into public.orders (request_id, shift_id, queue_no, subtotal, total, payment_method) values (gen_random_uuid(), ''bbbbbbbb-0000-4000-8000-000000000001'', 1, 0, 0, ''cash'')',
+  '42501', null, 'kasir tidak bisa menulis orders langsung'
+);
+
+select throws_ok(
+  'select 1 from public.supervisor_pins', '42501', null,
+  'supervisor_pins tidak terbaca authenticated'
+);
+
+select throws_ok(
+  'select 1 from public.audit_logs', '42501', null,
+  'kasir tidak membaca audit_logs'
+);
+
+reset role;
+
+-- Owner.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+
+select is(
+  (select count(*)::int from public.profiles), 3,
+  'owner membaca semua profil'
+);
+
+select is(
+  (select count(*)::int from public.shifts), 1,
+  'owner membaca semua shift'
+);
+
+select lives_ok(
+  'insert into public.categories (name) values (''Uji Owner'')',
+  'owner bisa menambah kategori'
+);
+
+reset role;
+
+select * from finish();
+rollback;
