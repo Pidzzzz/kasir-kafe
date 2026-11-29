@@ -229,6 +229,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      audit_logs: {
+        Row: {
+          id: string;
+          order_id: string;
+          action: "discount" | "void";
+          actor_id: string;
+          approver_id: string;
+          reason: string;
+          amount: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          action: "discount" | "void";
+          actor_id: string;
+          approver_id: string;
+          reason: string;
+          amount: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          action?: "discount" | "void";
+          actor_id?: string;
+          approver_id?: string;
+          reason?: string;
+          amount?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -244,7 +277,35 @@ export type Database = {
           p_payment_method: string;
           p_cash_received: number | null;
           p_discount: number;
+          p_approver_id: string | null;
+          p_pin: string | null;
+          p_reason: string | null;
         };
+        Returns: Json;
+      };
+      void_order: {
+        Args: {
+          p_order_id: string;
+          p_approver_id: string;
+          p_pin: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
+      close_shift: {
+        Args: {
+          p_shift_id: string;
+          p_actual_cash: number | null;
+          p_note: string | null;
+        };
+        Returns: Json;
+      };
+      set_pin: {
+        Args: { p_current_pin: string | null; p_new_pin: string };
+        Returns: Json;
+      };
+      list_approvers: {
+        Args: Record<string, never>;
         Returns: Json;
       };
     };

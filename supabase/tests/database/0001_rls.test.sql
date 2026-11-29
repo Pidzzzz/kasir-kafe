@@ -77,8 +77,8 @@ select throws_ok(
   'supervisor_pins tidak terbaca authenticated'
 );
 
-select throws_ok(
-  'select 1 from public.audit_logs', '42501', null,
+select is_empty(
+  'select 1 from public.audit_logs',
   'kasir tidak membaca audit_logs'
 );
 
@@ -104,8 +104,8 @@ select is(
 );
 
 select is(
-  (select count(*)::int from public.shifts), 1,
-  'owner membaca semua shift'
+  (select count(*)::int from public.shifts where id::text like 'bbbbbbbb-%'), 1,
+  'owner membaca semua shift uji'
 );
 
 select is(

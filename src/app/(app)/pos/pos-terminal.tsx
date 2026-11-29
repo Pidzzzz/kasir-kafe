@@ -5,6 +5,8 @@ import type { MenuCategory, MenuOption, MenuProduct } from "@/lib/menu";
 import { formatRupiah } from "@/lib/money";
 import type { CartLine } from "@/lib/order-preview";
 import { canPay, cashChange, cartSubtotal } from "@/lib/order-preview";
+import type { Approver } from "@/lib/approvers";
+import { summaryLinkClass } from "@/lib/ui";
 import { createOrder, type CreateOrderResult } from "./actions";
 
 const STORAGE_KEY = "kasir-pos-cart";
@@ -14,19 +16,23 @@ type Receipt = Extract<CreateOrderResult, { ok: true }>["data"];
 const ERROR_MESSAGES: Record<string, string> = {
   FORBIDDEN: "Akun ini tidak boleh membuat transaksi.",
   NO_ACTIVE_SHIFT: "Shift sudah ditutup. Buka shift baru dulu.",
-  INVALID_INPUT: "Data pesanan tidak valid. Periksa keranjang.",
+  INVALID_INPUT: "Data pesanan atau diskon tidak valid. Periksa lagi.",
   ITEM_UNAVAILABLE:
     "Ada menu atau opsi yang baru dinonaktifkan. Keranjang dikosongkan, silakan ulangi.",
   PAYMENT_INSUFFICIENT: "Uang tunai kurang dari total.",
-  DISCOUNT_NOT_AVAILABLE: "Diskon belum tersedia.",
+  PIN_INVALID: "PIN supervisor salah.",
+  PIN_LOCKED: "Persetujuan dikunci sementara setelah 5 kali salah. Tunggu 15 menit.",
+  DEMO_RESTRICTED: "Mode demo membatasi aksi ini.",
 };
 
 export function PosTerminal({
   shiftId,
   categories,
+  approvers,
 }: {
   shiftId: string;
   categories: MenuCategory[];
+  approvers: Approver[];
 }) {
   const [activeCategory, setActiveCategory] = useState(categories[0]?.id ?? "");
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -38,12 +44,17 @@ export function PosTerminal({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [discount, setDiscount] = useState(0);
+  const [reason, setReason] = useState("");
+  const [approverId, setApproverId] = useState(approvers[0]?.id ?? "");
+  const [pin, setPin] = useState("");
   const [picker, setPicker] = useState<MenuProduct | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const dialogRef = useRef<HTMLDialogElement>(null);
   const hydrated = useRef(false);
 
-  const total = cartSubtotal(lines);
+  const subtotal = cartSubtotal(lines);
+  const total = Math.max(0, subtotal - discount);
   const productCount = lines.reduce((sum, line) => sum + line.qty, 0);
   const activeProducts =
     categories.find((category) => category.id === activeCategory)?.products ?? [];
@@ -151,6 +162,16 @@ export function PosTerminal({
 
   async function pay() {
     if (lines.length === 0 || pending) return;
+
+    if (discount > 0 && (!reason.trim() || !approverId || pin.length !== 6)) {
+      setError("Diskon butuh alasan, penyetuju, dan PIN 6 digit.");
+      return;
+    }
+    if (discount > subtotal) {
+      setError("Diskon melebihi subtotal.");
+      return;
+    }
+
     const id = requestId ?? crypto.randomUUID();
     if (!requestId) setRequestId(id);
 
@@ -169,6 +190,10 @@ export function PosTerminal({
         })),
         method,
         cashReceived: method === "cash" ? cash : null,
+        discount,
+        approverId: discount > 0 ? approverId : null,
+        pin: discount > 0 ? pin : null,
+        reason: discount > 0 ? reason.trim() : null,
       });
 
       if (!result.ok) {
@@ -184,6 +209,9 @@ export function PosTerminal({
       setLines([]);
       setCash(null);
       setMethod("cash");
+      setDiscount(0);
+      setReason("");
+      setPin("");
       setRequestId(null);
       setFrozen(false);
       sessionStorage.removeItem(STORAGE_KEY);
@@ -366,10 +394,108 @@ export function PosTerminal({
         </div>
 
         <div className="border-t border-line px-4 py-3">
-          <div className="flex items-baseline justify-between">
+          <dl className="space-y-1 text-[13px]">
+            <div className="flex items-baseline justify-between">
+              <dt className="text-muted">Subtotal</dt>
+              <dd className="tnum font-mono">{formatRupiah(subtotal)}</dd>
+            </div>
+            {discount > 0 ? (
+              <div className="flex items-baseline justify-between text-accent-deep">
+                <dt>Diskon</dt>
+                <dd className="tnum font-mono">−{formatRupiah(discount)}</dd>
+              </div>
+            ) : null}
+          </dl>
+
+          <div className="mt-2 flex items-baseline justify-between border-t border-line pt-2">
             <span className="text-[13px] text-muted">Total</span>
             <span className="tnum font-mono text-[18px]">{formatRupiah(total)}</span>
           </div>
+
+          <details className="group mt-2">
+            <summary className={summaryLinkClass}>
+              <Chevron />
+              Diskon
+              {discount > 0 ? (
+                <span className="tnum font-mono">· {formatRupiah(discount)}</span>
+              ) : null}
+            </summary>
+
+            <div className="mt-2 space-y-2 rounded-control border border-line bg-canvas p-2.5">
+              <div>
+                <label
+                  htmlFor="discount-amount"
+                  className="block text-[11px] font-medium text-muted"
+                >
+                  Nominal diskon
+                </label>
+                <input
+                  id="discount-amount"
+                  inputMode="numeric"
+                  disabled={frozen}
+                  value={discount === 0 ? "" : discount.toLocaleString("id-ID")}
+                  onChange={(event) => {
+                    const digits = event.target.value.replace(/\D/g, "");
+                    setDiscount(digits === "" ? 0 : Number(digits));
+                  }}
+                  placeholder="0"
+                  className="tnum mt-1 h-9 w-full rounded-control border border-line bg-surface px-2.5 font-mono text-[13px]"
+                />
+                <div className="mt-1.5 flex gap-1">
+                  {[1000, 2000, 5000].map((amount) => (
+                    <button
+                      key={amount}
+                      type="button"
+                      disabled={frozen}
+                      onClick={() => setDiscount(amount)}
+                      className="h-7 rounded-control border border-line px-2 font-mono text-[11px] text-muted transition-colors hover:bg-inset hover:text-ink disabled:opacity-50"
+                    >
+                      {formatRupiah(amount)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <input
+                aria-label="Alasan diskon"
+                disabled={frozen || discount === 0}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                maxLength={200}
+                placeholder="Alasan diskon"
+                className="h-9 w-full rounded-control border border-line bg-surface px-2.5 text-[12.5px] disabled:opacity-50"
+              />
+
+              <select
+                aria-label="Penyetuju"
+                disabled={frozen || discount === 0}
+                value={approverId}
+                onChange={(event) => setApproverId(event.target.value)}
+                className="h-9 w-full rounded-control border border-line bg-surface px-2 text-[12.5px] disabled:opacity-50"
+              >
+                {approvers.map((approver) => (
+                  <option key={approver.id} value={approver.id}>
+                    {approver.name}
+                  </option>
+                ))}
+              </select>
+
+              <input
+                aria-label="PIN supervisor"
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={6}
+                disabled={frozen || discount === 0}
+                value={pin}
+                onChange={(event) =>
+                  setPin(event.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                placeholder="PIN 6 digit"
+                className="tnum h-9 w-full rounded-control border border-line bg-surface px-2.5 font-mono text-[13px] tracking-[0.3em] placeholder:tracking-normal disabled:opacity-50"
+              />
+            </div>
+          </details>
 
           <div className="mt-3 grid grid-cols-2 gap-1 rounded-control border border-line p-1">
             {(["cash", "qris"] as const).map((option) => (
@@ -549,8 +675,26 @@ export function PosTerminal({
   );
 }
 
-function groupOptions(options: MenuOption[]) {
-  const groups = new Map<string, MenuOption[]>();
+function Chevron() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden
+      className="size-3 shrink-0 transition-transform group-open:rotate-90"
+    >
+      <path
+        d="M6 3.5 10.5 8 6 12.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function groupOptions(options: MenuOption[]) {  const groups = new Map<string, MenuOption[]>();
   for (const option of options) {
     const list = groups.get(option.groupName) ?? [];
     list.push(option);

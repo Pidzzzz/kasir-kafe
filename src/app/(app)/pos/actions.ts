@@ -11,6 +11,10 @@ export type CreateOrderInput = {
   items: { productId: string; qty: number; optionIds: string[] }[];
   method: "cash" | "qris";
   cashReceived: number | null;
+  discount: number;
+  approverId: string | null;
+  pin: string | null;
+  reason: string | null;
 };
 
 export type CreateOrderResult =
@@ -20,6 +24,7 @@ export type CreateOrderResult =
         orderId: string;
         queueNo: number;
         subtotal: number;
+        discount: number;
         total: number;
         change: number | null;
         paymentMethod: "cash" | "qris";
@@ -56,6 +61,14 @@ export async function createOrder(
     return { ok: false, code: "INVALID_INPUT" };
   }
 
+  const discount = input.discount ?? 0;
+  if (!Number.isInteger(discount) || discount < 0) {
+    return { ok: false, code: "INVALID_INPUT" };
+  }
+  if (discount > 0 && (!isUuid(input.approverId) || !input.pin || !input.reason)) {
+    return { ok: false, code: "INVALID_INPUT" };
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_order", {
     p_request_id: input.requestId,
@@ -67,7 +80,10 @@ export async function createOrder(
     })),
     p_payment_method: input.method,
     p_cash_received: input.method === "cash" ? input.cashReceived : null,
-    p_discount: 0,
+    p_discount: discount,
+    p_approver_id: discount > 0 ? input.approverId : null,
+    p_pin: discount > 0 ? input.pin : null,
+    p_reason: discount > 0 ? input.reason : null,
   });
 
   if (error) throw new Error(error.message);
@@ -79,6 +95,7 @@ export async function createOrder(
           order_id: string;
           queue_no: number;
           subtotal: number;
+          discount: number;
           total: number;
           change: number | null;
           payment_method: "cash" | "qris";
@@ -100,6 +117,7 @@ export async function createOrder(
       orderId: result.data.order_id,
       queueNo: result.data.queue_no,
       subtotal: result.data.subtotal,
+      discount: result.data.discount,
       total: result.data.total,
       change: result.data.change,
       paymentMethod: result.data.payment_method,

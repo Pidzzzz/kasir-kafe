@@ -10,8 +10,7 @@ export type ShiftSummary = {
   totalSales: number;
 };
 
-/** Shift aktif milik kasir yang login. RLS membatasi ke shift sendiri. */
-export async function getActiveShift(): Promise<ShiftSummary | null> {
+/** Shift aktif milik kasir yang login. RLS membatasi ke shift sendiri. */export async function getActiveShift(): Promise<ShiftSummary | null> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -49,4 +48,35 @@ export async function getActiveShift(): Promise<ShiftSummary | null> {
     qrisSales,
     totalSales: cashSales + qrisSales,
   };
+}
+
+export type ShiftOrder = {
+  id: string;
+  queueNo: number;
+  total: number;
+  discount: number;
+  method: "cash" | "qris";
+  status: "paid" | "void";
+  createdAt: string;
+};
+
+export async function getShiftOrders(shiftId: string): Promise<ShiftOrder[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, queue_no, total, discount, payment_method, status, created_at")
+    .eq("shift_id", shiftId)
+    .order("queue_no", { ascending: true });
+
+  if (error) throw new Error("Gagal memuat transaksi shift.");
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    queueNo: row.queue_no,
+    total: row.total,
+    discount: row.discount,
+    method: row.payment_method,
+    status: row.status,
+    createdAt: row.created_at,
+  }));
 }

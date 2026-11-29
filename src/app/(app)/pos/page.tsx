@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
+import { getApprovers } from "@/lib/approvers";
 import { formatTime } from "@/lib/datetime";
 import { getMenu } from "@/lib/menu";
 import { formatRupiah } from "@/lib/money";
@@ -16,9 +17,10 @@ export default async function PosPage({
 }) {
   await requireRole("cashier");
 
-  const [shift, categories, params] = await Promise.all([
+  const [shift, categories, approvers, params] = await Promise.all([
     getActiveShift(),
     getMenu(),
+    getApprovers(),
     searchParams,
   ]);
 
@@ -80,7 +82,7 @@ export default async function PosPage({
       ) : null}
 
       <div className="mt-4">
-        <PosTerminal shiftId={shift.id} categories={menu} />
+        <PosTerminal shiftId={shift.id} categories={menu} approvers={approvers} />
       </div>
     </div>
   );
