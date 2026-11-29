@@ -112,10 +112,156 @@ export type Database = {
         };
         Relationships: [];
       };
+      shifts: {
+        Row: {
+          id: string;
+          cashier_id: string;
+          opened_at: string;
+          counted_at: string | null;
+          closed_at: string | null;
+          opening_cash: number;
+          expected_cash: number | null;
+          actual_cash: number | null;
+          difference: number | null;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          cashier_id: string;
+          opened_at?: string;
+          counted_at?: string | null;
+          closed_at?: string | null;
+          opening_cash: number;
+          expected_cash?: number | null;
+          actual_cash?: number | null;
+          difference?: number | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          cashier_id?: string;
+          opened_at?: string;
+          counted_at?: string | null;
+          closed_at?: string | null;
+          opening_cash?: number;
+          expected_cash?: number | null;
+          actual_cash?: number | null;
+          difference?: number | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      orders: {
+        Row: {
+          id: string;
+          request_id: string;
+          shift_id: string;
+          queue_no: number;
+          subtotal: number;
+          discount: number;
+          total: number;
+          payment_method: "cash" | "qris";
+          cash_received: number | null;
+          change: number | null;
+          status: "paid" | "void";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id: string;
+          shift_id: string;
+          queue_no: number;
+          subtotal: number;
+          discount?: number;
+          total: number;
+          payment_method: "cash" | "qris";
+          cash_received?: number | null;
+          change?: number | null;
+          status?: "paid" | "void";
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          shift_id?: string;
+          queue_no?: number;
+          subtotal?: number;
+          discount?: number;
+          total?: number;
+          payment_method?: "cash" | "qris";
+          cash_received?: number | null;
+          change?: number | null;
+          status?: "paid" | "void";
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      order_items: {
+        Row: {
+          id: string;
+          order_id: string;
+          product_id: string;
+          product_name: string;
+          unit_price: number;
+          qty: number;
+          options: Json;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          product_id: string;
+          product_name: string;
+          unit_price: number;
+          qty: number;
+          options?: Json;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          product_id?: string;
+          product_name?: string;
+          unit_price?: number;
+          qty?: number;
+          options?: Json;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
-    Enums: { user_role: Role };
+    Functions: {
+      open_shift: {
+        Args: { p_opening_cash: number };
+        Returns: Json;
+      };
+      create_order: {
+        Args: {
+          p_request_id: string;
+          p_shift_id: string;
+          p_items: Json;
+          p_payment_method: string;
+          p_cash_received: number | null;
+          p_discount: number;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      user_role: Role;
+      payment_method: "cash" | "qris";
+      order_status: "paid" | "void";
+      audit_action: "discount" | "void";
+    };
     CompositeTypes: Record<string, never>;
   };
 };
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json }
+  | Json[];
