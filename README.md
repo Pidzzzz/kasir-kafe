@@ -150,8 +150,7 @@ supabase/
 4. Matikan **Allow new users to sign up**.
 5. Uji alur di URL produksi: halaman depan → tombol demo → transaksi → tutup shift.
 
-Setelah dapat URL produksi, ganti tautan `https://github.com/Pidzzzz/kasir-kafe` dan tambahkan
-link demo di bagian atas README ini.
+Setelah dapat URL produksi, tambahkan link demo di bagian atas README ini.
 
 ## Batas yang diketahui
 
